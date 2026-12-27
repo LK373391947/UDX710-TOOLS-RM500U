@@ -127,7 +127,7 @@ int get_current_slot(char *slot, char *ril_path) {
     } else if (config == 16777731L) {
         slot_id = 1;
     } else {
-        printf("[SIM] Unknown SPCONFIGSIMSLOT value: %ld\\n", config);
+        printf("[SIM] Unknown SPCONFIGSIMSLOT value: %ld\n", config);
         return -1;
     }
 
