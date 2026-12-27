@@ -162,10 +162,25 @@ void handle_set_network(struct mg_connection *c, struct mg_http_message *hm) {
   }
 }
 
-/* POST /api/switch - 切换 SIM 卡槽 (RM500U-CN 单卡槽不支持) */
+/* POST /api/switch - 切换 SIM 卡槽 */
 void handle_switch(struct mg_connection *c, struct mg_http_message *hm) {
   HTTP_CHECK_POST(c, hm);
-  HTTP_OK(c, "{\"status\":\"error\",\"message\":\"RM500U-CN 单卡硬件不支持卡槽切换\"}");
+
+  char *slot = mg_json_get_str(hm->body, "$.slot");
+  if (!slot || !is_valid_slot(slot)) {
+    if (slot) free(slot);
+    HTTP_ERROR(c, 400, "Invalid slot. Must be 'slot1' or 'slot2'");
+    return;
+  }
+
+  if (switch_slot(slot) != 0) {
+    free(slot);
+    HTTP_ERROR(c, 500, "SIM slot switch failed or verification did not match");
+    return;
+  }
+
+  free(slot);
+  HTTP_SUCCESS(c, "SIM slot switched and verified successfully");
 }
 
 /* POST /api/airplane_mode - 飞行模式控制 */

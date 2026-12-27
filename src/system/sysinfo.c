@@ -79,29 +79,61 @@ int get_serial(char *serial, size_t size) {
 }
 
 int get_current_slot(char *slot, char *ril_path) {
+    extern int execute_at(const char *command, char **result);
+    char *response = NULL;
+    char *value_text;
+    char *end = NULL;
+    long config;
+    int slot_id;
+
+    if (!slot || !ril_path) return -1;
     strcpy(slot, "unknown");
     strcpy(ril_path, "unknown");
 
-    /* 使用 ofono D-Bus 接口获取数据卡 */
-    char *datacard = ofono_get_datacard();
-    if (!datacard) {
+    /*
+     * RM500U-CN uses one oFono modem object (/ril_0) for both physical
+     * SIM slots. The DataCard object path therefore cannot identify the
+     * active physical slot. Read the vendor slot configuration instead.
+     */
+    if (execute_at("AT+SPCONFIGSIMSLOT?", &response) != 0 || !response) {
+        if (response) g_free(response);
         return -1;
     }
 
-    /* 解析路径 */
-    if (strstr(datacard, "/ril_0")) {
-        strcpy(slot, "slot1");
-        strcpy(ril_path, "/ril_0");
-    } else if (strstr(datacard, "/ril_1")) {
-        strcpy(slot, "slot2");
-        strcpy(ril_path, "/ril_1");
+    value_text = strstr(response, "+SPCONFIGSIMSLOT:");
+    if (!value_text) {
+        g_free(response);
+        return -1;
+    }
+    value_text += strlen("+SPCONFIGSIMSLOT:");
+    while (*value_text == ' ' || *value_text == '\t') value_text++;
+
+    config = strtol(value_text, &end, 10);
+    if (end == value_text || config < 0 || (*end != '\0' &&
+        *end != '\r' && *end != '\n' && *end != ' ' && *end != '\t')) {
+        g_free(response);
+        return -1;
+    }
+    g_free(response);
+
+    /*
+     * RM500U-CN slot IDs are defined by the two vendor configuration values
+     * confirmed on-device: 66051 is software SIM1, 16777731 is software SIM2.
+     * Use exact matches rather than an unrelated mode-bit mask; the previous
+     * mask did not match 66051 and caused the active SIM1 query to fail.
+     */
+    if (config == 66051L) {
+        slot_id = 0;
+    } else if (config == 16777731L) {
+        slot_id = 1;
     } else {
-        /* 其他路径格式，直接使用 */
-        strncpy(ril_path, datacard, 31);
-        ril_path[31] = '\0';
+        printf("[SIM] Unknown SPCONFIGSIMSLOT value: %ld\n", config);
+        return -1;
     }
 
-    g_free(datacard);
+    strcpy(slot, slot_id == 0 ? "slot1" : "slot2");
+    /* Both physical SIMs share the single oFono modem object. */
+    strcpy(ril_path, "/ril_0");
     return 0;
 }
 

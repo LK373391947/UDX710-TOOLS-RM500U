@@ -71,10 +71,10 @@ double get_uptime(void);
 int get_serial(char *serial, size_t size);
 
 /**
- * @brief 获取当前 SIM 卡槽
+ * @brief 通过 AT+SPCONFIGSIMSLOT? 获取当前物理 SIM 卡槽
  * @param slot 输出卡槽名 (slot1/slot2)
- * @param ril_path 输出 RIL 路径 (/ril_0 或 /ril_1)
- * @return 0 成功, -1 失败
+ * @param ril_path 输出共享的 oFono Modem 路径 (/ril_0)
+ * @return 0 成功, -1 查询失败或返回值无法识别
  */
 int get_current_slot(char *slot, char *ril_path);
 

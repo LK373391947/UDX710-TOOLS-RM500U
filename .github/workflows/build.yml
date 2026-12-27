@@ -55,7 +55,6 @@ jobs:
           mkdir -p output/6677
           printf '%s\n' \
             '#!/bin/sh' \
-            'mount -o remount,rw / 2>/dev/null || true' \
             'cd "$(dirname "$0")"' \
             'chmod 755 server start.sh' \
             'PORT="${1:-6677}"' \

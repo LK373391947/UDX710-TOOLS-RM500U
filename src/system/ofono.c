@@ -39,17 +39,14 @@ static char g_modem_path[64] =
 
 /* ==================== 内部辅助函数 ==================== */
 
-/**
- * 动态获取当前 modem 路径（每次实时查询 oFono DataCard）
- * 切卡后自动返回正确的 /ril_0 或 /ril_1
+/*
+ * RM500U-CN exposes one oFono modem object for both physical SIM slots.
+ * Do not call get_current_slot() here: that function uses execute_at(),
+ * which itself needs this modem path and would recurse during initialization.
  */
 static const char *get_current_modem_path(void) {
-  char slot[16], ril_path[32];
-  if (get_current_slot(slot, ril_path) == 0 &&
-      strcmp(ril_path, "unknown") != 0) {
-    strncpy(g_modem_path, ril_path, sizeof(g_modem_path) - 1);
-    g_modem_path[sizeof(g_modem_path) - 1] = '\0';
-  }
+  strncpy(g_modem_path, DEFAULT_MODEM_PATH, sizeof(g_modem_path) - 1);
+  g_modem_path[sizeof(g_modem_path) - 1] = '\0';
   return g_modem_path;
 }
 
