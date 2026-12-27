@@ -116,12 +116,18 @@ int get_current_slot(char *slot, char *ril_path) {
     }
     g_free(response);
 
-    /* Match the same mode-bit decoding used by the vendor RIL. */
-    if ((config & 0x01010000L) == 0x01000000L) {
-        slot_id = 1;
-    } else if ((config & 0x01010000L) == 0x00010000L) {
+    /*
+     * RM500U-CN slot IDs are defined by the two vendor configuration values
+     * confirmed on-device: 66051 is software SIM1, 16777731 is software SIM2.
+     * Use exact matches rather than an unrelated mode-bit mask; the previous
+     * mask did not match 66051 and caused the active SIM1 query to fail.
+     */
+    if (config == 66051L) {
         slot_id = 0;
+    } else if (config == 16777731L) {
+        slot_id = 1;
     } else {
+        printf("[SIM] Unknown SPCONFIGSIMSLOT value: %ld\\n", config);
         return -1;
     }
 
