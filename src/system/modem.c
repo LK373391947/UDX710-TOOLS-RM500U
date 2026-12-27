@@ -117,7 +117,8 @@ static int refresh_sim_state(void) {
 }
 
 int switch_slot(const char *slot) {
-    char current_slot[16], ril_path[32], verify_slot[16], verify_path[32];
+    char current_slot[16], ril_path[32];
+    char verify_slot[16] = "unknown", verify_path[32] = "unknown";
     const char *config_command;
     int radio_suspended = 0;
 
