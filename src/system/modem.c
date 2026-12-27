@@ -46,33 +46,24 @@ int set_network_mode(const char *mode) {
 
 int set_network_mode_for_slot(const char *mode, const char *slot) {
     char ril_path[32];
+    char current_slot[16];
     int mode_code;
 
-    if (!is_valid_network_mode(mode)) {
-        return -1;
-    }
-
+    if (!is_valid_network_mode(mode)) return -1;
     mode_code = get_network_mode_code(mode);
     if (mode_code < 0) return -1;
 
-    if (!slot || strlen(slot) == 0) {
-        char slot_name[16];
-        if (get_current_slot(slot_name, ril_path) != 0 || 
-            strcmp(ril_path, "unknown") == 0 || strlen(ril_path) == 0) {
-            return -1;
-        }
-    } else {
-        if (strcmp(slot, "slot1") == 0) {
-            strcpy(ril_path, "/ril_0");
-        } else if (strcmp(slot, "slot2") == 0) {
-            strcpy(ril_path, "/ril_1");
-        } else {
-            return -1;
-        }
-    }
+    /*
+     * RM500U-CN has one oFono modem (/ril_0) shared by both physical SIM
+     * slots. A slot-specific request is valid only for the currently
+     * selected SIM; /ril_1 does not exist on this device.
+     */
+    if (get_current_slot(current_slot, ril_path) != 0) return -1;
+    if (slot && *slot && (!is_valid_slot(slot) || strcmp(slot, current_slot) != 0))
+        return -1;
 
-    if (ofono_network_set_mode_sync(ril_path, mode_code, OFONO_TIMEOUT_MS) != 0) {
-        /* ofono RadioSettings 不可用时，回退至标准 AT+SPTESTMODE 制式切换 */
+    if (ofono_network_set_mode_sync("/ril_0", mode_code, OFONO_TIMEOUT_MS) != 0) {
+        /* Fall back to the vendor AT network-mode command. */
         extern int execute_at(const char *command, char **result);
         int sptest = -1;
         if (strcmp(mode, "lte_only") == 0) sptest = 24;
@@ -93,56 +84,87 @@ int set_network_mode_for_slot(const char *mode, const char *slot) {
     return 0;
 }
 
-extern int ofono_is_initialized(void);
+extern int execute_at(const char *command, char **result);
+
+static int send_sim_slot_at(const char *command) {
+    char *response = NULL;
+    int rc = execute_at(command, &response);
+    int ok = (rc == 0 && response && strstr(response, "ERROR") == NULL &&
+              strstr(response, "OK") != NULL);
+    if (response) g_free(response);
+    return ok ? 0 : -1;
+}
+
+/* Call the vendor-registered oFono SimRefresh method on the sole modem. */
+static int refresh_sim_state(void) {
+    GError *error = NULL;
+    GDBusConnection *connection =
+        g_bus_get_sync(G_BUS_TYPE_SYSTEM, NULL, &error);
+    if (!connection) {
+        if (error) g_error_free(error);
+        return -1;
+    }
+
+    GVariant *result = g_dbus_connection_call_sync(
+        connection, "org.ofono", "/ril_0", "org.ofono.SimManager",
+        "SimRefresh", NULL, NULL, G_DBUS_CALL_FLAGS_NONE,
+        OFONO_TIMEOUT_MS, NULL, &error);
+    if (result) g_variant_unref(result);
+    if (error) g_error_free(error);
+    g_object_unref(connection);
+    return result ? 0 : -1;
+}
 
 int switch_slot(const char *slot) {
-    char target_ril[16], other_ril[16];
-    char new_slot[16], new_ril[32];
+    char current_slot[16], ril_path[32], verify_slot[16], verify_path[32];
+    const char *config_command;
+    int radio_suspended = 0;
 
-    if (!ofono_is_initialized() || !is_valid_slot(slot)) {
+    if (!is_valid_slot(slot)) return -1;
+    if (get_current_slot(current_slot, ril_path) != 0) return -1;
+
+    /* Nothing to do when the requested physical slot is already active. */
+    if (strcmp(current_slot, slot) == 0) return 0;
+
+    /*
+     * Reproduce the RM500U vendor sequence:
+     * SFUN=3 -> SimRefresh -> wait -> SPCONFIGSIMSLOT=<mode>
+     * -> SFUN=2 -> SimRefresh -> query and verify.
+     */
+    if (send_sim_slot_at("AT+SFUN=3") != 0) return -1;
+    radio_suspended = 1;
+
+    if (refresh_sim_state() != 0) goto failed;
+    g_usleep(2 * G_USEC_PER_SEC);
+
+    config_command = (strcmp(slot, "slot1") == 0)
+        ? "AT+SPCONFIGSIMSLOT=66051"
+        : "AT+SPCONFIGSIMSLOT=16777731";
+    if (send_sim_slot_at(config_command) != 0) goto failed;
+
+    if (send_sim_slot_at("AT+SFUN=2") != 0) goto failed;
+    radio_suspended = 0;
+
+    if (refresh_sim_state() != 0) return -1;
+    g_usleep(500 * 1000);
+
+    if (get_current_slot(verify_slot, verify_path) != 0 ||
+        strcmp(verify_slot, slot) != 0) {
+        printf("[Modem] SIM slot verification failed: requested=%s, actual=%s\n",
+               slot, verify_slot);
         return -1;
     }
 
-    if (strcmp(slot, "slot1") == 0) {
-        strcpy(target_ril, "/ril_0");
-        strcpy(other_ril, "/ril_1");
-    } else {
-        strcpy(target_ril, "/ril_1");
-        strcpy(other_ril, "/ril_0");
-    }
-
-    /* 步骤1: 把当前卡槽设置为 LTE only (mode=5) */
-    ofono_network_set_mode_sync(other_ril, MODE_LTE_ONLY, OFONO_TIMEOUT_MS);
-    usleep(500 * 1000);  /* 500ms */
-
-    /* 步骤2: 设置当前 ril 在线状态为 0 (关闭) */
-    ofono_modem_set_online(other_ril, 0, OFONO_TIMEOUT_MS);
-
-    /* 步骤3: 设置目标 ril 在线状态为 1 (开启) */
-    ofono_modem_set_online(target_ril, 1, OFONO_TIMEOUT_MS);
-
-    /* 步骤4: 设置数据卡为目标 ril */
-    if (ofono_set_datacard(target_ril) == 0) {
-        return -1;
-    }
-
-    /* 等待系统状态更新 */
-    sleep(1);
-
-    /* 步骤5: 把目标卡槽设置为 auto 模式 (mode=9) */
-    ofono_network_set_mode_sync(target_ril, MODE_NR_5G_LTE_AUTO, OFONO_TIMEOUT_MS);
-
-    /* 验证切换结果 */
-    if (get_current_slot(new_slot, new_ril) != 0) {
-        return -1;
-    }
-
-    /* 步骤6: 重启数据连接监听（切换到新卡槽） */
     if (ofono_is_data_monitor_running()) {
-        printf("[Modem] 切卡完成，重启数据连接监听...\n");
+        printf("[Modem] SIM slot switched; restarting data monitor...\n");
         ofono_stop_data_monitor();
         ofono_start_data_monitor();
     }
 
     return 0;
+
+failed:
+    /* Always attempt to bring the radio back online after a partial failure. */
+    if (radio_suspended) send_sim_slot_at("AT+SFUN=2");
+    return -1;
 }
