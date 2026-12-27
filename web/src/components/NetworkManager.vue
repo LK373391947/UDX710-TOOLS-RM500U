@@ -249,14 +249,19 @@ onMounted(() => {
         </h3>
         
         <div class="space-y-4">
-          <!-- SIM卡槽1 -->
+          <div v-if="pendingSlot" class="flex items-center gap-3 rounded-xl border border-amber-400/50 bg-amber-500/10 px-4 py-3 text-amber-600 dark:text-amber-300">
+            <i class="fas fa-spinner fa-spin text-amber-500"></i>
+            <span class="text-sm font-medium">正在切换到 {{ pendingSlot === 'slot1' ? 'SIM 1' : 'SIM 2' }}，请稍等…</span>
+          </div>
+          <!-- SIM 1 -->
           <div 
             class="p-4 rounded-xl border transition-all cursor-pointer"
             :class="[
-              currentSlot === 'slot1'
-                ? 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 border-green-500/50'
-                : 'bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/30',
-              pendingSlot === 'slot1' ? 'opacity-55 brightness-75 scale-[0.99] ring-2 ring-cyan-400/60 shadow-inner cursor-wait' : '',
+              pendingSlot === 'slot1'
+                ? 'bg-amber-500/15 border-amber-400/80 ring-2 ring-amber-400/70 shadow-lg shadow-amber-500/10 scale-[0.99] cursor-wait'
+                : currentSlot === 'slot1'
+                  ? 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 border-green-500/50'
+                  : 'bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/30',
               saving && pendingSlot !== 'slot1' ? 'opacity-50 cursor-wait' : ''
             ]"
             @click="handleSlotSwitch('slot1')"
@@ -268,11 +273,14 @@ onMounted(() => {
                   <i class="fas fa-sim-card text-xl" :class="currentSlot === 'slot1' ? 'text-green-400' : 'text-slate-400 dark:text-white/40'"></i>
                 </div>
                 <div>
-                  <p class="text-slate-900 dark:text-white font-medium">{{ t('network.slot1') }}</p>
+                  <p class="text-slate-900 dark:text-white font-medium">SIM 1</p>
                   <p class="text-slate-500 dark:text-white/50 text-sm">{{ currentSlot === 'slot1' ? t('common.enabled') : '' }}</p>
                 </div>
               </div>
-              <div v-if="currentSlot === 'slot1'" class="flex items-center space-x-2">
+              <div v-if="pendingSlot === 'slot1'" class="flex items-center space-x-2">
+                <span class="px-2 py-1 bg-amber-500/20 text-amber-600 dark:text-amber-300 text-xs rounded-full"><i class="fas fa-spinner fa-spin mr-1"></i>正在切换</span>
+              </div>
+              <div v-else-if="currentSlot === 'slot1'" class="flex items-center space-x-2">
                 <span class="px-2 py-1 bg-green-500/20 text-green-400 text-xs rounded-full">{{ t('common.enabled') }}</span>
                 <i class="fas fa-check-circle text-green-400"></i>
               </div>
@@ -282,14 +290,15 @@ onMounted(() => {
             </div>
           </div>
 
-          <!-- SIM卡槽2 -->
+          <!-- SIM 2 -->
           <div
             class="p-4 rounded-xl border transition-all cursor-pointer"
             :class="[
-              currentSlot === 'slot2'
-                ? 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 border-green-500/50'
-                : 'bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/30',
-              pendingSlot === 'slot2' ? 'opacity-55 brightness-75 scale-[0.99] ring-2 ring-cyan-400/60 shadow-inner cursor-wait' : '',
+              pendingSlot === 'slot2'
+                ? 'bg-amber-500/15 border-amber-400/80 ring-2 ring-amber-400/70 shadow-lg shadow-amber-500/10 scale-[0.99] cursor-wait'
+                : currentSlot === 'slot2'
+                  ? 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 border-green-500/50'
+                  : 'bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/30',
               saving && pendingSlot !== 'slot2' ? 'opacity-50 cursor-wait' : ''
             ]"
             @click="handleSlotSwitch('slot2')"
@@ -305,7 +314,10 @@ onMounted(() => {
                   <p class="text-slate-500 dark:text-white/50 text-sm">{{ currentSlot === 'slot2' ? t('common.enabled') : '' }}</p>
                 </div>
               </div>
-              <div v-if="currentSlot === 'slot2'" class="flex items-center space-x-2">
+              <div v-if="pendingSlot === 'slot2'" class="flex items-center space-x-2">
+                <span class="px-2 py-1 bg-amber-500/20 text-amber-600 dark:text-amber-300 text-xs rounded-full"><i class="fas fa-spinner fa-spin mr-1"></i>正在切换</span>
+              </div>
+              <div v-else-if="currentSlot === 'slot2'" class="flex items-center space-x-2">
                 <span class="px-2 py-1 bg-green-500/20 text-green-400 text-xs rounded-full">{{ t('common.enabled') }}</span>
                 <i class="fas fa-check-circle text-green-400"></i>
               </div>
