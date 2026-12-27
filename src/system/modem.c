@@ -109,10 +109,11 @@ static int refresh_sim_state(void) {
         connection, "org.ofono", "/ril_0", "org.ofono.SimManager",
         "SimRefresh", NULL, NULL, G_DBUS_CALL_FLAGS_NONE,
         OFONO_TIMEOUT_MS, NULL, &error);
+    int ok = result != NULL;
     if (result) g_variant_unref(result);
     if (error) g_error_free(error);
     g_object_unref(connection);
-    return result ? 0 : -1;
+    return ok ? 0 : -1;
 }
 
 int switch_slot(const char *slot) {
