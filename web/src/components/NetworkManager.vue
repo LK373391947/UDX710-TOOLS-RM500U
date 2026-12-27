@@ -13,6 +13,7 @@ const airplaneMode = ref(false)
 const selectedNetworkMode = ref('')
 const currentSlot = ref('unknown')
 const saving = ref(false)
+const pendingSlot = ref(null)
 
 // 数据连接和漫游状态
 const dataActive = ref(false)
@@ -64,6 +65,7 @@ async function handleNetworkModeChange(mode) {
 async function handleSlotSwitch(slot) {
   if (currentSlot.value === slot || saving.value) return
   saving.value = true
+  pendingSlot.value = slot
   try {
     await switchSlot(slot)
     currentSlot.value = slot
@@ -72,6 +74,7 @@ async function handleSlotSwitch(slot) {
     error(t('network.switchFailed'))
   } finally {
     saving.value = false
+    pendingSlot.value = null
   }
 }
 
@@ -249,9 +252,13 @@ onMounted(() => {
           <!-- SIM卡槽1 -->
           <div 
             class="p-4 rounded-xl border transition-all cursor-pointer"
-            :class="currentSlot === 'slot1' 
-              ? 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 border-green-500/50' 
-              : 'bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/30'"
+            :class="[
+              currentSlot === 'slot1'
+                ? 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 border-green-500/50'
+                : 'bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/30',
+              pendingSlot === 'slot1' ? 'opacity-55 brightness-75 scale-[0.99] ring-2 ring-cyan-400/60 shadow-inner cursor-wait' : '',
+              saving && pendingSlot !== 'slot1' ? 'opacity-50 cursor-wait' : ''
+            ]"
             @click="handleSlotSwitch('slot1')"
           >
             <div class="flex items-center justify-between">
@@ -278,9 +285,13 @@ onMounted(() => {
           <!-- SIM卡槽2 -->
           <div
             class="p-4 rounded-xl border transition-all cursor-pointer"
-            :class="currentSlot === 'slot2'
-              ? 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 border-green-500/50'
-              : 'bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/30'"
+            :class="[
+              currentSlot === 'slot2'
+                ? 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 border-green-500/50'
+                : 'bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/30',
+              pendingSlot === 'slot2' ? 'opacity-55 brightness-75 scale-[0.99] ring-2 ring-cyan-400/60 shadow-inner cursor-wait' : '',
+              saving && pendingSlot !== 'slot2' ? 'opacity-50 cursor-wait' : ''
+            ]"
             @click="handleSlotSwitch('slot2')"
           >
             <div class="flex items-center justify-between">
