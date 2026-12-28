@@ -33,6 +33,22 @@ A customized lightweight 5G web management dashboard based on [LeoChen-CoreMind/
 
 ---
 
+## Dual-SIM Restoration and Device Validation
+
+### 4. Restored RM500U-CN Dual-SIM Slot Switching
+
+- **Restored SIM 2 support**: Re-enabled the backend slot-switch handler and brought SIM 1 / SIM 2 selection and active-slot status back to the Network Manager UI.
+- **Identify slots by the vendor configuration value**: Read `AT+SPCONFIGSIMSLOT?` and match the exact values:
+  - `66051` → SIM 1
+  - `16777731` → SIM 2
+- **Corrected the single-Modem assumption**: RM500U-CN exposes one oFono Modem object, `/ril_0`, shared by both physical SIM slots. The implementation no longer treats `/ril_0` and a nonexistent `/ril_1` as separate physical slots, or infers the active slot from the Modem object path.
+- **Run the complete vendor switching and refresh sequence**: `AT+SFUN=3` → `SimRefresh` → wait → set `AT+SPCONFIGSIMSLOT` → `AT+SFUN=2` → `SimRefresh`. The backend then reads the configuration again and verifies the requested slot.
+- **Switch progress and failure handling**: The UI displays “Switching to SIM 1 / SIM 2” with a loading indicator and prevents duplicate requests. The active-slot display changes only after the backend reports success; a failed verification is not presented as a successful switch.
+- **Guard slot-specific operations**: Network-mode changes tied to a particular SIM are checked against the currently active slot.
+- **Device validation**: Repeated SIM 1 ↔ SIM 2 round-trip switching was verified on an RM500U-CN device. SIM 1 correctly identified a China Broadnet SIM; SIM 2 returned its ICCID / IMSI and successfully registered on the network. No module firmware was modified or flashed.
+
+---
+
 ## Build
 
 ### GitHub Actions
