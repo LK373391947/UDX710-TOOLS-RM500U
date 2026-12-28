@@ -334,38 +334,38 @@ async function handleClearCache() {
         <!-- 5G NR 4天线信号、MIMO(4x4/2x2)、IMS 与硬件细粒度监控 (RM500U-CN) -->
         <div v-if="nrRadioDetail" class="mt-4 pt-4 border-t border-slate-200 dark:border-white/10 space-y-3">
           <!-- MIMO / 频宽 / IMS 状态徽章栏 -->
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <span
               v-if="nrRadioDetail.is_nr"
-              class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border"
+              class="inline-flex w-full min-w-0 items-center justify-center whitespace-nowrap px-2 py-1.5 sm:px-2.5 rounded-lg text-xs font-semibold border"
               :class="(nrRadioDetail.dl_ri >= 3 || nrRadioDetail.active_ant_count >= 4)
                 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                 : 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30'"
             >
-              <i class="fas fa-broadcast-tower mr-1.5"></i>
+              <i class="fas fa-broadcast-tower mr-1.5 shrink-0"></i>
               {{ nrRadioDetail.mimo_label || '4x4 就绪' }}
               <span v-if="nrRadioDetail.active_ant_count" class="ml-1 opacity-80">· {{ nrRadioDetail.active_ant_count }}R</span>
             </span>
             <span
               v-if="nrRadioDetail.dl_bw_mhz > 0"
-              class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30"
+              class="inline-flex w-full min-w-0 items-center justify-center whitespace-nowrap px-2 py-1.5 sm:px-2.5 rounded-lg text-xs font-semibold bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30"
             >
-              <i class="fas fa-wave-square mr-1.5"></i>
+              <i class="fas fa-wave-square mr-1.5 shrink-0"></i>
               {{ nrRadioDetail.dl_bw_mhz }} MHz ({{ nrRadioDetail.dl_rb }} RB)
             </span>
             <span
               v-if="nrRadioDetail.nr_arfcn > 0"
-              class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-500/10 text-slate-700 dark:text-white/80 border border-slate-300/60 dark:border-white/15"
+              class="inline-flex w-full min-w-0 items-center justify-center whitespace-nowrap px-2 py-1.5 sm:px-2.5 rounded-lg text-xs font-medium bg-slate-500/10 text-slate-700 dark:text-white/80 border border-slate-300/60 dark:border-white/15"
             >
               ARFCN {{ nrRadioDetail.nr_arfcn }}
             </span>
             <span
-              class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border"
+              class="inline-flex w-full min-w-0 items-center justify-center whitespace-nowrap px-2 py-1.5 sm:px-2.5 rounded-lg text-xs font-semibold border"
               :class="nrRadioDetail.ims_registered
                 ? 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30'
                 : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'"
             >
-              <i class="fas fa-phone-volume mr-1.5"></i>
+              <i class="fas fa-phone-volume mr-1.5 shrink-0"></i>
               {{ nrRadioDetail.ims_registered ? (nrRadioDetail.ims_caps || 'IMS已注册') : 'IMS未注册' }}
             </span>
           </div>
