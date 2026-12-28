@@ -333,41 +333,78 @@ async function handleClearCache() {
 
         <!-- 5G NR 4天线信号、MIMO(4x4/2x2)、IMS 与硬件细粒度监控 (RM500U-CN) -->
         <div v-if="nrRadioDetail" class="mt-4 pt-4 border-t border-slate-200 dark:border-white/10 space-y-3">
-          <!-- MIMO / 频宽 / IMS 状态徽章栏 -->
-          <div class="flex flex-wrap items-center gap-2">
-            <span
+          <!-- NR 核心参数：中文名称、关键数值与指标说明 -->
+          <div class="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+            <!-- 下行 MIMO 与活动天线 -->
+            <div
               v-if="nrRadioDetail.is_nr"
-              class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border"
+              class="flex min-w-0 min-h-[88px] flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-center"
               :class="(nrRadioDetail.dl_ri >= 3 || nrRadioDetail.active_ant_count >= 4)
-                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                : 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30'"
+                ? 'bg-emerald-500/10 border-emerald-500/30'
+                : 'bg-blue-500/10 border-blue-500/30'"
             >
-              <i class="fas fa-broadcast-tower mr-1.5"></i>
-              {{ nrRadioDetail.mimo_label || '4x4 就绪' }}
-              <span v-if="nrRadioDetail.active_ant_count" class="ml-1 opacity-80">· {{ nrRadioDetail.active_ant_count }}R</span>
-            </span>
-            <span
+              <p class="text-[10px] sm:text-xs text-slate-500 dark:text-white/55">
+                <i class="fas fa-broadcast-tower mr-1"></i>下行 MIMO / 活动天线
+              </p>
+              <p class="max-w-full break-words text-xs sm:text-sm font-bold text-slate-800 dark:text-white">
+                {{ nrRadioDetail.mimo_label || 'MIMO 状态未知' }}
+              </p>
+              <p class="text-[9px] sm:text-[10px] text-slate-500 dark:text-white/55">
+                空间流 {{ nrRadioDetail.dl_ri > 0 ? nrRadioDetail.dl_ri + ' 层' : '--' }}
+                · 活动天线 {{ nrRadioDetail.active_ant_count > 0 ? nrRadioDetail.active_ant_count + ' 根' : '--' }}
+              </p>
+            </div>
+
+            <!-- 下行带宽与资源块 -->
+            <div
               v-if="nrRadioDetail.dl_bw_mhz > 0"
-              class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30"
+              class="flex min-w-0 min-h-[88px] flex-col items-center justify-center gap-1 rounded-xl border border-purple-500/30 bg-purple-500/10 px-2 py-2 text-center"
             >
-              <i class="fas fa-wave-square mr-1.5"></i>
-              {{ nrRadioDetail.dl_bw_mhz }} MHz ({{ nrRadioDetail.dl_rb }} RB)
-            </span>
-            <span
+              <p class="text-[10px] sm:text-xs text-slate-500 dark:text-white/55">
+                <i class="fas fa-wave-square mr-1"></i>下行带宽
+              </p>
+              <p class="text-xs sm:text-sm font-bold text-purple-700 dark:text-purple-300">
+                {{ nrRadioDetail.dl_bw_mhz }} MHz
+              </p>
+              <p class="text-[9px] sm:text-[10px] text-slate-500 dark:text-white/55">
+                资源块（RB）：{{ nrRadioDetail.dl_rb > 0 ? nrRadioDetail.dl_rb : '--' }}
+              </p>
+            </div>
+
+            <!-- NR 频点编号 -->
+            <div
               v-if="nrRadioDetail.nr_arfcn > 0"
-              class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-500/10 text-slate-700 dark:text-white/80 border border-slate-300/60 dark:border-white/15"
+              class="flex min-w-0 min-h-[88px] flex-col items-center justify-center gap-1 rounded-xl border border-slate-300/60 bg-slate-500/10 px-2 py-2 text-center dark:border-white/15"
             >
-              ARFCN {{ nrRadioDetail.nr_arfcn }}
-            </span>
-            <span
-              class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border"
+              <p class="text-[10px] sm:text-xs text-slate-500 dark:text-white/55">
+                <i class="fas fa-hashtag mr-1"></i>NR 频点编号
+              </p>
+              <p class="max-w-full break-all font-mono text-xs sm:text-sm font-bold text-slate-800 dark:text-white">
+                {{ nrRadioDetail.nr_arfcn }}
+              </p>
+              <p class="text-[9px] sm:text-[10px] text-slate-500 dark:text-white/55">
+                ARFCN · 5G NR 载波频点标识
+              </p>
+            </div>
+
+            <!-- IMS 注册与业务能力 -->
+            <div
+              class="flex min-w-0 min-h-[88px] flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-center"
               :class="nrRadioDetail.ims_registered
-                ? 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30'
-                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'"
+                ? 'bg-teal-500/10 border-teal-500/30'
+                : 'bg-amber-500/10 border-amber-500/30'"
             >
-              <i class="fas fa-phone-volume mr-1.5"></i>
-              {{ nrRadioDetail.ims_registered ? (nrRadioDetail.ims_caps || 'IMS已注册') : 'IMS未注册' }}
-            </span>
+              <p class="text-[10px] sm:text-xs text-slate-500 dark:text-white/55">
+                <i class="fas fa-phone-volume mr-1"></i>IMS 注册状态
+              </p>
+              <p class="text-xs sm:text-sm font-bold"
+                :class="nrRadioDetail.ims_registered ? 'text-teal-700 dark:text-teal-300' : 'text-amber-700 dark:text-amber-300'">
+                {{ nrRadioDetail.ims_registered ? '已注册' : '未注册' }}
+              </p>
+              <p class="text-[9px] sm:text-[10px] text-slate-500 dark:text-white/55">
+                业务能力：{{ nrRadioDetail.ims_caps || '暂未获取' }}
+              </p>
+            </div>
           </div>
 
           <!-- 4 根天线独立 RSRP / SINR -->
